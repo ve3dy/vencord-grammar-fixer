@@ -22,7 +22,7 @@ export function protectMarkup(text: string) {
 
         const restored = reply.replace(PLACEHOLDER, (placeholder, n: string) => {
             const index = Number(n) - 1;
-            if (index >= markup.length || seen.has(index)) valid = false;
+            if (index < 0 || index >= markup.length || seen.has(index)) valid = false;
             seen.add(index);
             return markup[index] ?? placeholder;
         });

@@ -50,6 +50,11 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: "Also flag style issues, like wordy or redundant phrases",
         default: false
+    },
+    prefetchOnHover: {
+        type: OptionType.BOOLEAN,
+        description: "Start checking your draft when hovering the Fix Grammar button (sends draft text before clicking)",
+        default: false
     }
 }, {
     style: { hidden() { return this.store.provider === "languagetool"; } },
@@ -73,8 +78,9 @@ const FixButton: ChatBarButtonFactory = ({ isAnyChat, isEmpty, channel }) => {
                 if (draft.trim()) openFixModal(channel.id, draft);
             }}
             buttonProps={{
-                // start checking before the click, the modal picks up the same request
+                // optionally start checking before the click so the modal picks up the same request
                 onPointerEnter() {
+                    if (!settings.store.prefetchOnHover) return;
                     const draft = getDraft(channel.id);
                     if (draft.trim()) void checkText(draft);
                 }

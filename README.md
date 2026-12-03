@@ -36,7 +36,7 @@ Fix the grammar of your Discord messages and get reply suggestions.
 - **Custom**: any OpenAI-compatible server, including local ones like Ollama.
 - **Subscription sign in**: Claude, ChatGPT, GitHub Copilot, Gemini and more.
 
-Keys and sign ins are stored encrypted outside Discord. Text is only sent when you use Fix Grammar or Suggest Reply. Fix Grammar starts checking when your pointer reaches the button, so results show up sooner.
+Keys and sign ins are stored outside Discord using the OS keyring when available (Settings warns if keyring encryption is unavailable). Text is only sent when you use Fix Grammar or Suggest Reply (optional hover prefetch is off by default in Settings).
 
 <br clear="right">
 

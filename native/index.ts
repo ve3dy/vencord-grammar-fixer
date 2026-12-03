@@ -13,7 +13,7 @@ import { checkWithLanguageTool } from "./languageTool";
 import { endLoginSession, getLoginSession, startLoginSession } from "./login";
 import { oauthProviders } from "./oauth";
 import type { OAuthCredentials, OAuthProvider } from "./oauth/types";
-import { type Credential, deleteCredential, getCredential, setCredential } from "./secrets";
+import { type Credential, deleteCredential, getCredential, isEncryptionAvailable, readCredential, setCredential } from "./secrets";
 
 // Every export of this file is callable from Discord's renderer, keep helpers out of it
 
@@ -60,9 +60,15 @@ export function getProviders(_: IpcMainInvokeEvent) {
     });
 }
 
-export function getCredentialStatus(_: IpcMainInvokeEvent, providerId: string): CredentialStatus {
-    const credential = getCredential(providerId);
-    return { signedIn: !!credential, label: credential?.type === "oauth" ? credential.creds.label : undefined };
+export function getCredentialStatus(_: IpcMainInvokeEvent, providerId: string): Promise<NativeResult<CredentialStatus>> {
+    return result(() => {
+        const stored = readCredential(providerId);
+        return {
+            signedIn: !!stored,
+            label: stored?.credential.type === "oauth" ? stored.credential.creds.label : undefined,
+            encrypted: stored ? stored.encrypted : isEncryptionAvailable()
+        };
+    });
 }
 
 export async function setApiKey(_: IpcMainInvokeEvent, providerId: string, key: string, baseUrl?: string) {

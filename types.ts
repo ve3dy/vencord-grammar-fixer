@@ -25,6 +25,8 @@ export interface CredentialStatus {
     signedIn: boolean;
     /** Account shown next to "Signed in", like an email */
     label?: string;
+    /** True when the OS keyring encrypts credentials; false when falling back to unencrypted base64 */
+    encrypted: boolean;
 }
 
 export type LoginState =

@@ -26,18 +26,57 @@ function store(): Record<string, string> {
     return plugins.GrammarFixer.credentials;
 }
 
-export function getCredential(providerId: string): Credential | undefined {
+export interface StoredCredential {
+    credential: Credential;
+    encrypted: boolean;
+}
+
+export function isEncryptionAvailable(): boolean {
+    try {
+        return safeStorage.isEncryptionAvailable();
+    } catch {
+        return false;
+    }
+}
+
+export function readCredential(providerId: string): StoredCredential | undefined {
     const stored = store()[providerId];
     if (!stored) return undefined;
 
-    const [scheme, data] = stored.split(":", 2);
+    const sep = stored.indexOf(":");
+    if (sep <= 0) throw new Error("Saved credentials are corrupted. Remove or re-save them in settings.");
+
+    const scheme = stored.slice(0, sep);
+    const data = stored.slice(sep + 1);
     const bytes = Buffer.from(data, "base64");
-    return JSON.parse(scheme === "enc" ? safeStorage.decryptString(bytes) : bytes.toString());
+
+    let json: string;
+    if (scheme === "enc") {
+        try {
+            json = safeStorage.decryptString(bytes);
+        } catch {
+            throw new Error("Could not decrypt saved credentials. Unlock your system keyring and try again.");
+        }
+    } else if (scheme === "raw") {
+        json = bytes.toString("utf8");
+    } else {
+        throw new Error("Saved credentials use an unknown format. Remove or re-save them in settings.");
+    }
+
+    try {
+        return { credential: JSON.parse(json) as Credential, encrypted: scheme === "enc" };
+    } catch {
+        throw new Error("Saved credentials could not be parsed. Remove or re-save them in settings.");
+    }
+}
+
+export function getCredential(providerId: string): Credential | undefined {
+    return readCredential(providerId)?.credential;
 }
 
 export function setCredential(providerId: string, credential: Credential) {
     const json = JSON.stringify(credential);
-    store()[providerId] = safeStorage.isEncryptionAvailable()
+    store()[providerId] = isEncryptionAvailable()
         ? `enc:${safeStorage.encryptString(json).toString("base64")}`
         : `raw:${Buffer.from(json).toString("base64")}`;
 }

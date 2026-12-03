@@ -22,12 +22,12 @@ const row = { display: "flex", gap: 8, alignItems: "center" } as const;
 
 function useCredentialStatus(providerId: string) {
     const [signal, refresh] = useForceUpdater(true);
-    const [status] = useAwaiter(() => Native.getCredentialStatus(providerId), { fallbackValue: null, deps: [providerId, signal] });
-    return [status, refresh] as const;
+    const [status, error] = useAwaiter(async () => unwrap(await Native.getCredentialStatus(providerId)), { fallbackValue: null, deps: [providerId, signal] });
+    return [status, refresh, error] as const;
 }
 
 function ApiKeySection({ provider }: { provider: ProviderInfo; }) {
-    const [status, refresh] = useCredentialStatus(provider.id);
+    const [status, refresh, statusError] = useCredentialStatus(provider.id);
     const [key, setKey] = useState("");
 
     async function save() {
@@ -42,14 +42,21 @@ function ApiKeySection({ provider }: { provider: ProviderInfo; }) {
         refresh();
     }
 
+    const storageNote = status && !status.encrypted
+        ? "Warning: OS keyring encryption is unavailable, so keys are stored unencrypted (base64) outside Discord."
+        : "It's stored encrypted outside Discord and never shown again.";
+
     return (
         <SettingsSection
             name="API Key"
             id="apiKey"
             description={(status?.signedIn
-                ? "A key is saved. Paste a new one to replace it."
-                : "Paste your API key. It's stored encrypted outside Discord and never shown again. Local servers usually don't need one.")
+                ? (status.encrypted
+                    ? "A key is saved. Paste a new one to replace it."
+                    : "A key is saved, but stored unencrypted (base64) because OS keyring encryption is unavailable. Paste a new one to replace it.")
+                : `Paste your API key. ${storageNote} Local servers usually don't need one.`)
                 + (provider.needsBaseUrl ? " The key is only sent to the API URL above, save it again if you change the URL." : "")}
+            error={statusError ? `Couldn't read saved credentials: ${statusError}` : null}
         >
             <div style={row}>
                 <div style={{ flex: 1 }}>
@@ -97,7 +104,7 @@ function LoginProgress({ state, onSubmit }: { state: LoginState; onSubmit(value:
 }
 
 function SignInSection({ provider }: { provider: ProviderInfo; }) {
-    const [status, refresh] = useCredentialStatus(provider.id);
+    const [status, refresh, statusError] = useCredentialStatus(provider.id);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [login, setLogin] = useState<LoginState | null>(null);
 
@@ -134,8 +141,17 @@ function SignInSection({ provider }: { provider: ProviderInfo; }) {
         refresh();
     }
 
+    const accountStorageNote = status && !status.encrypted
+        ? "Warning: OS keyring encryption is unavailable, so the login is stored unencrypted (base64) outside Discord."
+        : "The login is stored encrypted outside Discord.";
+
     return (
-        <SettingsSection name="Account" id="account" description={`Sign in with your ${provider.name.replace(" (sign in)", "")} account. The login is stored encrypted outside Discord.`}>
+        <SettingsSection
+            name="Account"
+            id="account"
+            description={`Sign in with your ${provider.name.replace(" (sign in)", "")} account. ${accountStorageNote}`}
+            error={statusError ? `Couldn't read saved credentials: ${statusError}` : null}
+        >
             {status?.signedIn && !sessionId
                 ? (
                     <div style={row}>

@@ -23,7 +23,14 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --skip-build) SKIP_BUILD=1; shift ;;
         --help|-h) show_help; exit 0 ;;
-        --vencord-path) VENCORD_PATH="${2:-}"; shift 2 ;;
+        --vencord-path)
+            if [ "$#" -lt 2 ]; then
+                echo "--vencord-path requires an argument." >&2
+                exit 1
+            fi
+            VENCORD_PATH="$2"
+            shift 2
+            ;;
         *) VENCORD_PATH="$1"; shift ;;
     esac
 done
