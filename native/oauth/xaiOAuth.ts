@@ -52,7 +52,7 @@ async function toCredentials(data: Record<string, any>, signal: AbortSignal, pre
 
 export const xaiOAuth: OAuthProvider = {
     id: "xai-oauth",
-    name: "xAI Grok (SuperGrok / X Premium+)",
+    name: "xAI Grok",
     models: [
         { id: "grok-4.20-0309-non-reasoning", name: "Grok 4.20 (Non-Reasoning)" },
         { id: "grok-composer-2.5-fast", name: "Grok Composer 2.5 Fast" },

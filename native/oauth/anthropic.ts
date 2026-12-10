@@ -313,7 +313,7 @@ async function send(creds: OAuthCredentials, { model, system, text, signal }: Co
 
 export const anthropic: OAuthProvider = {
     id: "anthropic",
-    name: "Claude Pro/Max",
+    name: "Claude Pro/Max/Ultra",
     models: [
         { id: "claude-haiku-4-5", name: "Claude Haiku 4.5 (fastest)" },
         { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },
