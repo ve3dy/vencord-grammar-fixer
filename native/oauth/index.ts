@@ -10,7 +10,6 @@ import { factoryDroid } from "./factoryDroid";
 import { githubCopilot } from "./githubCopilot";
 import { gitlabDuo } from "./gitlabDuo";
 import { googleAntigravity } from "./googleAntigravity";
-import { googleGeminiCli } from "./googleGeminiCli";
 import { kilo } from "./kilo";
 import { kimiCode, kimiCodeGlobal } from "./kimiCode";
 import { museCode } from "./museCode";
@@ -27,7 +26,6 @@ export const oauthProviders: OAuthProvider[] = [
     openaiCodex,
     githubCopilot,
     googleAntigravity,
-    googleGeminiCli,
     xaiOAuth,
     kimiCode,
     kimiCodeGlobal,

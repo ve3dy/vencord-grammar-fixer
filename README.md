@@ -35,7 +35,7 @@ Fix the grammar of your Discord messages and get reply suggestions.
 - **LanguageTool**: free, no account needed.
 - **Any API key provider**: 220+ from [models.dev](https://models.dev), like OpenAI, Anthropic, Google, DeepSeek and OpenRouter.
 - **Custom**: any OpenAI-compatible server, including local ones like Ollama.
-- **Subscription sign in**: Claude, ChatGPT, GitHub Copilot, Google Antigravity (official ACP), Gemini CLI, xAI Grok, Kimi Code (China & Global), Cursor and more.
+- **Subscription sign in**: Claude, ChatGPT, GitHub Copilot, Google Antigravity (official ACP), xAI Grok, Kimi Code (China & Global), Cursor and more.
 
 Keys and sign ins are stored outside Discord using the OS keyring when available (Settings warns if keyring encryption is unavailable). Text is only sent when you use Fix Grammar or Suggest Reply (optional hover prefetch is off by default in Settings).
 
