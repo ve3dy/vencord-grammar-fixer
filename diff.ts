@@ -19,30 +19,70 @@ const STARTS_WITH_WORD = /^[\p{L}\p{N}]/u;
 
 /** Turns the AI's fixed message into LanguageTool-style matches, so each change can be reviewed on its own */
 export function diff(original: string, fixed: string) {
+    if (original === fixed) return [];
+
     const a = original.match(TOKEN) ?? [];
     const b = fixed.match(TOKEN) ?? [];
 
-    // lcs[i][j] is the length of the longest common subsequence of a[i:] and b[j:]
-    const lcs = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
-    for (let i = a.length - 1; i >= 0; i--)
-        for (let j = b.length - 1; j >= 0; j--)
-            lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    // Trim identical leading and trailing tokens so the LCS table only covers the changed region
+    let startIdx = 0;
+    let prefixOffset = 0;
+    const minLen = Math.min(a.length, b.length);
+    while (startIdx < minLen && a[startIdx] === b[startIdx]) {
+        prefixOffset += a[startIdx++].length;
+    }
+
+    let aEnd = a.length;
+    let bEnd = b.length;
+    while (aEnd > startIdx && bEnd > startIdx && a[aEnd - 1] === b[bEnd - 1]) {
+        aEnd--;
+        bEnd--;
+    }
+
+    const m = aEnd - startIdx;
+    const n = bEnd - startIdx;
+    const stride = n + 1;
+    // Flat DP table: one contiguous allocation instead of m + 1 separate typed arrays
+    const lcs = m < 65535 && n < 65535
+        ? new Uint16Array((m + 1) * stride)
+        : new Uint32Array((m + 1) * stride);
+
+    for (let i = m - 1; i >= 0; i--) {
+        const ai = a[startIdx + i];
+        const row = i * stride;
+        const nextRow = row + stride;
+        for (let j = n - 1; j >= 0; j--) {
+            if (ai === b[startIdx + j]) {
+                lcs[row + j] = lcs[nextRow + j + 1] + 1;
+            } else {
+                const down = lcs[nextRow + j];
+                const right = lcs[row + j + 1];
+                lcs[row + j] = down > right ? down : right;
+            }
+        }
+    }
 
     const matches: GrammarMatch[] = [];
-    let i = 0, j = 0, offset = 0;
+    let i = 0;
+    let j = 0;
+    let offset = prefixOffset;
 
-    while (i < a.length || j < b.length) {
-        if (a[i] === b[j]) {
-            offset += a[i++].length;
+    while (i < m || j < n) {
+        if (i < m && j < n && a[startIdx + i] === b[startIdx + j]) {
+            offset += a[startIdx + i].length;
+            i++;
             j++;
             continue;
         }
 
         const start = offset;
         let value = "";
-        while (a[i] !== b[j]) {
-            if (j < b.length && (i === a.length || lcs[i][j + 1] >= lcs[i + 1][j])) value += b[j++];
-            else offset += a[i++].length;
+        while ((i < m || j < n) && !(i < m && j < n && a[startIdx + i] === b[startIdx + j])) {
+            if (j < n && (i === m || lcs[i * stride + j + 1] >= lcs[(i + 1) * stride + j])) {
+                value += b[startIdx + j++];
+            } else {
+                offset += a[startIdx + i++].length;
+            }
         }
 
         const last = matches.at(-1);

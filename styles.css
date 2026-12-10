@@ -1,3 +1,31 @@
+.vc-grammar-fixer-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.vc-grammar-fixer-styles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.vc-grammar-fixer-bulk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.vc-grammar-fixer-count {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .vc-grammar-fixer-issue {
     display: flex;
     flex-direction: column;
@@ -17,6 +45,17 @@
 .vc-grammar-fixer-error {
     color: var(--status-danger);
     text-decoration: line-through;
+    text-underline-offset: 2px;
+}
+
+.vc-grammar-fixer-addition {
+    color: var(--text-feedback-positive);
+    font-weight: 500;
+    margin-left: 4px;
+}
+
+.vc-grammar-fixer-ignored {
+    color: var(--text-muted);
 }
 
 .vc-grammar-fixer-choices {
@@ -25,13 +64,109 @@
     gap: 6px;
 }
 
+.vc-grammar-fixer-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.vc-grammar-fixer-skeleton:last-child {
+    border-bottom: none;
+}
+
+.vc-grammar-fixer-skeleton-line {
+    height: 14px;
+    border-radius: 6px;
+    background: var(--background-mod-subtle);
+    animation: vc-grammar-fixer-pulse 1.4s ease-in-out infinite;
+}
+
+.vc-grammar-fixer-skeleton-line-short {
+    width: 58%;
+}
+
+.vc-grammar-fixer-skeleton-pills {
+    display: flex;
+    gap: 6px;
+}
+
+.vc-grammar-fixer-skeleton-pill {
+    width: 64px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--background-mod-subtle);
+    animation: vc-grammar-fixer-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes vc-grammar-fixer-pulse {
+    0%, 100% {
+        opacity: 0.45;
+    }
+
+    50% {
+        opacity: 0.9;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-grammar-fixer-skeleton-line,
+    .vc-grammar-fixer-skeleton-pill {
+        animation: none;
+        opacity: 0.7;
+    }
+}
+
+.vc-grammar-fixer-error-banner {
+    color: var(--text-feedback-critical);
+    padding: 10px 0 4px;
+}
+
 .vc-grammar-fixer-context {
     white-space: pre-wrap;
     color: var(--text-muted);
+    background: var(--background-mod-subtle);
+    border-radius: 8px;
+    padding: 8px 10px;
     max-height: 120px;
     overflow-y: auto;
+    margin-bottom: 10px;
+}
+
+.vc-grammar-fixer-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0 6px;
 }
 
 .vc-grammar-fixer-label {
     margin: 12px 0 6px;
+}
+
+.vc-grammar-fixer-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.vc-grammar-fixer-row-input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.vc-grammar-fixer-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-feedback-positive);
+    flex-shrink: 0;
+}
+
+.vc-grammar-fixer-status-error {
+    color: var(--text-feedback-critical);
+    margin-top: 6px;
 }

@@ -7,6 +7,7 @@
 Fix the grammar of your Discord messages and get reply suggestions.
 
 [![Vencord userplugin](https://img.shields.io/badge/Vencord-userplugin-5865F2?logo=discord&logoColor=white)](https://vencord.dev)
+[![Release](https://img.shields.io/github/v/release/ve3dy/vencord-grammar-fixer)](https://github.com/ve3dy/vencord-grammar-fixer/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 <img src="assets/chatbar.png" alt="Fix Grammar button in the chat bar" width="100%">
@@ -15,9 +16,9 @@ Fix the grammar of your Discord messages and get reply suggestions.
 
 ## Features
 
-- **Fix Grammar**: click the button in the chat bar to check your message. Every fix is listed on its own, so you can keep or ignore each one.
-- **Suggest Reply**: right-click a message, jot down what you want to say in any language, and get it back as a polished reply.
-- **Writing styles**: Minimal changes, Casual, Concise or Formal.
+- **Fix Grammar**: click the button in the chat bar to check your message. Each change previews inline so you can keep, ignore, bulk-toggle, retry, or apply with `Ctrl+Enter`.
+- **Suggest Reply**: right-click a message, jot down what you want to say in any language, and get it back as a polished reply you can copy or insert directly.
+- **Writing styles**: Minimal changes, Casual, Concise or Formal — switchable globally in Settings or per message right inside the modal.
 - Mentions, emojis, links and code in what you write are kept out of AI requests and come back unchanged.
 
 <table>
@@ -34,11 +35,18 @@ Fix the grammar of your Discord messages and get reply suggestions.
 - **LanguageTool**: free, no account needed.
 - **Any API key provider**: 220+ from [models.dev](https://models.dev), like OpenAI, Anthropic, Google, DeepSeek and OpenRouter.
 - **Custom**: any OpenAI-compatible server, including local ones like Ollama.
-- **Subscription sign in**: Claude, ChatGPT, GitHub Copilot, Gemini and more.
+- **Subscription sign in**: Claude, ChatGPT, GitHub Copilot, Google Antigravity (official ACP), Gemini CLI, xAI Grok, Kimi Code (China & Global), Cursor and more.
 
 Keys and sign ins are stored outside Discord using the OS keyring when available (Settings warns if keyring encryption is unavailable). Text is only sent when you use Fix Grammar or Suggest Reply (optional hover prefetch is off by default in Settings).
 
 <br clear="right">
+
+### Google Antigravity (ACP)
+
+Google Antigravity uses Google's official [Antigravity CLI](https://antigravity.google) (`agy`) over the Agent Client Protocol (ACP) in an isolated per-account directory with tools disabled:
+
+1. Install `agy` from [antigravity.google](https://antigravity.google) (or set `AGY_ACP_BIN` if it is outside your default `PATH`).
+2. In GrammarFixer settings, pick **Google Antigravity (ACP) (sign in)**, complete the browser sign in, and choose a model such as **Gemini 4 Neon** or **Gemini 4 Hydrogen**.
 
 ## Install
 

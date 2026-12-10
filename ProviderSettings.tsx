@@ -10,15 +10,14 @@ import { Paragraph } from "@components/Paragraph";
 import { SettingsSection } from "@components/settings/tabs/plugins/components/Common";
 import { copyWithToast } from "@utils/discord";
 import { useAwaiter, useForceUpdater } from "@utils/react";
-import { SearchableSelect, showToast, TextInput, useEffect, useState } from "@webpack/common";
+import { SearchableSelect, showToast, TextInput, useEffect, useMemo, useRef, useState } from "@webpack/common";
 
 import { settings } from ".";
-import { Native, unwrap } from "./api";
+import { Native, testProviderConnection, unwrap } from "./api";
+import { cl } from "./styles";
 import type { LoginState, ProviderInfo } from "./types";
 
 const LOGIN_POLL_MS = 500;
-
-const row = { display: "flex", gap: 8, alignItems: "center" } as const;
 
 function useCredentialStatus(providerId: string) {
     const [signal, refresh] = useForceUpdater(true);
@@ -26,11 +25,47 @@ function useCredentialStatus(providerId: string) {
     return [status, refresh, error] as const;
 }
 
+function useConnectionTest(providerName: string) {
+    const [testing, setTesting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
+
+    useEffect(() => () => abortRef.current?.abort(), []);
+
+    async function run() {
+        abortRef.current?.abort();
+        const controller = new AbortController();
+        abortRef.current = controller;
+
+        setTesting(true);
+        setError(null);
+        try {
+            const ms = await testProviderConnection(controller.signal);
+            if (!controller.signal.aborted) {
+                showToast({ text: `Connected to ${providerName} (${ms} ms).`, variant: "success" });
+            }
+        } catch (err) {
+            if (!controller.signal.aborted) {
+                setError(err instanceof Error ? err.message : String(err));
+            }
+        } finally {
+            if (abortRef.current === controller) {
+                abortRef.current = null;
+                setTesting(false);
+            }
+        }
+    }
+
+    return { testing, error, run };
+}
+
 function ApiKeySection({ provider }: { provider: ProviderInfo; }) {
     const [status, refresh, statusError] = useCredentialStatus(provider.id);
     const [key, setKey] = useState("");
+    const test = useConnectionTest(provider.name);
 
     async function save() {
+        if (!key.trim()) return;
         await Native.setApiKey(provider.id, key, settings.store.baseUrl);
         setKey("");
         refresh();
@@ -58,13 +93,26 @@ function ApiKeySection({ provider }: { provider: ProviderInfo; }) {
                 + (provider.needsBaseUrl ? " The key is only sent to the API URL above, save it again if you change the URL." : "")}
             error={statusError ? `Couldn't read saved credentials: ${statusError}` : null}
         >
-            <div style={row}>
-                <div style={{ flex: 1 }}>
-                    <TextInput type="password" value={key} onChange={setKey} placeholder={status?.signedIn ? "Saved" : "API key"} />
+            <div className={cl("row")}>
+                <div className={cl("row-input")}>
+                    <TextInput
+                        type="password"
+                        value={key}
+                        onChange={setKey}
+                        placeholder={status?.signedIn ? "Saved" : "API key"}
+                        onKeyDown={e => {
+                            if (e.key === "Enter" && key.trim()) {
+                                e.preventDefault();
+                                void save();
+                            }
+                        }}
+                    />
                 </div>
                 <Button disabled={!key.trim()} onClick={save}>Save</Button>
+                {status?.signedIn && <Button variant="secondary" disabled={test.testing} onClick={test.run}>{test.testing ? "Testing..." : "Test"}</Button>}
                 {status?.signedIn && <Button variant="dangerSecondary" onClick={remove}>Remove</Button>}
             </div>
+            {test.error && <Paragraph size="sm" className={cl("status-error")}>{test.error}</Paragraph>}
         </SettingsSection>
     );
 }
@@ -79,7 +127,7 @@ function LoginProgress({ state, onSubmit }: { state: LoginState; onSubmit(value:
             return <Paragraph>Finish signing in in your browser. Didn't open? <Link href={state.url}>Open the sign in page</Link></Paragraph>;
         case "device":
             return (
-                <div style={row}>
+                <div className={cl("row")}>
                     <Paragraph>Enter <b>{state.code}</b> at <Link href={state.url}>{state.url}</Link></Paragraph>
                     <Button size="small" variant="secondary" onClick={() => copyWithToast(state.code, "Code copied.")}>Copy code</Button>
                 </div>
@@ -88,16 +136,25 @@ function LoginProgress({ state, onSubmit }: { state: LoginState; onSubmit(value:
             return (
                 <>
                     <Paragraph>{state.prompt}{state.url && <> (<Link href={state.url}>open page</Link>)</>}</Paragraph>
-                    <div style={{ ...row, marginTop: 8 }}>
-                        <div style={{ flex: 1 }}>
-                            <TextInput value={input} onChange={setInput} />
+                    <div className={cl("row")} style={{ marginTop: 8 }}>
+                        <div className={cl("row-input")}>
+                            <TextInput
+                                value={input}
+                                onChange={setInput}
+                                onKeyDown={e => {
+                                    if (e.key === "Enter" && input.trim()) {
+                                        e.preventDefault();
+                                        onSubmit(input.trim());
+                                    }
+                                }}
+                            />
                         </div>
                         <Button disabled={!input.trim()} onClick={() => onSubmit(input.trim())}>Submit</Button>
                     </div>
                 </>
             );
         case "error":
-            return <Paragraph style={{ color: "var(--text-feedback-critical)" }}>{state.error}</Paragraph>;
+            return <Paragraph className={cl("status-error")}>{state.error}</Paragraph>;
         case "done":
             return null;
     }
@@ -107,6 +164,8 @@ function SignInSection({ provider }: { provider: ProviderInfo; }) {
     const [status, refresh, statusError] = useCredentialStatus(provider.id);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [login, setLogin] = useState<LoginState | null>(null);
+    const displayName = provider.name.replace(" (sign in)", "");
+    const test = useConnectionTest(displayName);
 
     useEffect(() => {
         if (!sessionId) return;
@@ -149,15 +208,20 @@ function SignInSection({ provider }: { provider: ProviderInfo; }) {
         <SettingsSection
             name="Account"
             id="account"
-            description={`Sign in with your ${provider.name.replace(" (sign in)", "")} account. ${accountStorageNote}`}
+            description={`Sign in with your ${displayName} account. ${accountStorageNote}`}
             error={statusError ? `Couldn't read saved credentials: ${statusError}` : null}
         >
             {status?.signedIn && !sessionId
                 ? (
-                    <div style={row}>
-                        <Paragraph>Signed in{status.label && <> as <b>{status.label}</b></>}</Paragraph>
-                        <Button size="small" variant="dangerSecondary" onClick={signOut}>Sign out</Button>
-                    </div>
+                    <>
+                        <div className={cl("row")}>
+                            <span className={cl("status-dot")} aria-hidden="true" />
+                            <Paragraph>Signed in{status.label && <> as <b>{status.label}</b></>}</Paragraph>
+                            <Button size="small" variant="secondary" disabled={test.testing} onClick={test.run}>{test.testing ? "Testing..." : "Test"}</Button>
+                            <Button size="small" variant="dangerSecondary" onClick={signOut}>Sign out</Button>
+                        </div>
+                        {test.error && <Paragraph size="sm" className={cl("status-error")}>{test.error}</Paragraph>}
+                    </>
                 )
                 : (
                     <>
@@ -178,15 +242,16 @@ function ModelSection({ provider }: { provider: ProviderInfo; }) {
     // the text box is only for models missing from the list, or providers without one
     const [typing, setTyping] = useState(() => !listed && !!model);
     const showInput = !provider.models.length || typing;
+    const modelOptions = useMemo(() => [
+        ...provider.models.map(({ id, name }) => ({ label: name === id ? id : `${name} (${id})`, value: id })),
+        { label: "Other model id...", value: OTHER_MODEL }
+    ], [provider.models]);
 
     return (
         <SettingsSection name="Model" id="model" description="Small, fast models work best.">
             {provider.models.length > 0 && (
                 <SearchableSelect
-                    options={[
-                        ...provider.models.map(({ id, name }) => ({ label: name === id ? id : `${name} (${id})`, value: id })),
-                        { label: "Other model id...", value: OTHER_MODEL }
-                    ]}
+                    options={modelOptions}
                     value={typing ? OTHER_MODEL : listed ? model : undefined}
                     placeholder={`Search ${provider.models.length} models`}
                     maxVisibleItems={8}
@@ -210,6 +275,7 @@ export function ProviderSettings() {
     const { provider: providerId, baseUrl } = settings.use(["provider", "baseUrl"]);
     const [providers, error] = useAwaiter(async () => unwrap(await Native.getProviders()), { fallbackValue: null });
     const provider = providers?.find(p => p.id === providerId);
+    const providerOptions = useMemo(() => providers?.map(({ id, name }) => ({ label: name, value: id })) ?? [], [providers]);
 
     function selectProvider(id: string) {
         settings.store.provider = id;
@@ -225,7 +291,7 @@ export function ProviderSettings() {
                 error={error ? `Couldn't load the provider list: ${error}` : null}
             >
                 <SearchableSelect
-                    options={providers?.map(({ id, name }) => ({ label: name, value: id })) ?? []}
+                    options={providerOptions}
                     value={providerId}
                     placeholder={providers ? `Search ${providers.length} providers` : "Loading providers..."}
                     maxVisibleItems={8}
@@ -235,13 +301,13 @@ export function ProviderSettings() {
             </SettingsSection>
 
             {provider?.needsBaseUrl && (
-                <SettingsSection name="API URL" id="baseUrl" description={`Your provider's API URL, like ${provider.baseUrlHint}`}>
+                <SettingsSection key={`baseUrl:${provider.id}`} name="API URL" id="baseUrl" description={`Your provider's API URL, like ${provider.baseUrlHint}`}>
                     <TextInput value={baseUrl} onChange={(url: string) => settings.store.baseUrl = url} placeholder={provider.baseUrlHint} />
                 </SettingsSection>
             )}
-            {provider?.auth === "apiKey" && <ApiKeySection key={provider.id} provider={provider} />}
-            {provider?.auth === "oauth" && <SignInSection key={provider.id} provider={provider} />}
-            {provider && provider.auth !== "none" && <ModelSection key={provider.id} provider={provider} />}
+            {provider?.auth === "apiKey" && <ApiKeySection key={`apiKey:${provider.id}`} provider={provider} />}
+            {provider?.auth === "oauth" && <SignInSection key={`oauth:${provider.id}`} provider={provider} />}
+            {provider && provider.auth !== "none" && <ModelSection key={`model:${provider.id}`} provider={provider} />}
         </>
     );
 }
