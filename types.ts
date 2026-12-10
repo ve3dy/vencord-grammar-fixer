@@ -38,6 +38,7 @@ export type LoginState =
     | { status: "error"; error: string; };
 
 export interface CompleteRequest {
+    requestId?: string;
     providerId: string;
     model: string;
     baseUrl?: string;

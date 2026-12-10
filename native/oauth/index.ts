@@ -12,7 +12,7 @@ import { gitlabDuo } from "./gitlabDuo";
 import { googleAntigravity } from "./googleAntigravity";
 import { googleGeminiCli } from "./googleGeminiCli";
 import { kilo } from "./kilo";
-import { kimiCode } from "./kimiCode";
+import { kimiCode, kimiCodeGlobal } from "./kimiCode";
 import { museCode } from "./museCode";
 import { openaiCodex } from "./openaiCodex";
 import { perplexity } from "./perplexity";
@@ -26,10 +26,11 @@ export const oauthProviders: OAuthProvider[] = [
     anthropic,
     openaiCodex,
     githubCopilot,
-    googleGeminiCli,
     googleAntigravity,
+    googleGeminiCli,
     xaiOAuth,
     kimiCode,
+    kimiCodeGlobal,
     zai,
     qwenPortal,
     cursor,

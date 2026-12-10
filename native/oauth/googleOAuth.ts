@@ -10,7 +10,7 @@ import { requestJson } from "../http";
 import type { LoginContext, OAuthCredentials } from "./types";
 import { pkce, startCallbackServer } from "./util";
 
-// Shared by Gemini CLI and Antigravity: both are Google OAuth clients for Cloud Code Assist
+// Google OAuth and Cloud Code Assist helpers used by Gemini CLI
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";

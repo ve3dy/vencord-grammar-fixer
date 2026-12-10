@@ -77,8 +77,9 @@ export async function setApiKey(_: IpcMainInvokeEvent, providerId: string, key: 
     setCredential(providerId, { type: "apiKey", key: key.trim(), baseUrl: needsBaseUrl ? normalizeUrl(baseUrl) : undefined });
 }
 
-export function signOut(_: IpcMainInvokeEvent, providerId: string) {
+export async function signOut(_: IpcMainInvokeEvent, providerId: string) {
     deleteCredential(providerId);
+    await findOAuthProvider(providerId)?.onSignOut?.();
 }
 
 export function startLogin(_: IpcMainInvokeEvent, providerId: string): NativeResult<string> {
@@ -201,11 +202,26 @@ async function completeWithApiKey(req: CompleteRequest, signal: AbortSignal) {
         throw error;
     }
 }
+const activeCompletions = new Map<string, AbortController>();
+
+export function cancelComplete(_: IpcMainInvokeEvent, requestId: string) {
+    const controller = activeCompletions.get(requestId);
+    if (!controller) return;
+    activeCompletions.delete(requestId);
+    controller.abort();
+}
 
 export function complete(_: IpcMainInvokeEvent, req: CompleteRequest): Promise<NativeResult<string>> {
-    return result(() => {
-        const signal = AbortSignal.timeout(COMPLETE_TIMEOUT_MS);
+    return result(async () => {
+        const controller = new AbortController();
+        if (req.requestId) activeCompletions.set(req.requestId, controller);
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(COMPLETE_TIMEOUT_MS)]);
         const oauth = findOAuthProvider(req.providerId);
-        return oauth ? completeWithOAuth(req.providerId, oauth, req, signal) : completeWithApiKey(req, signal);
+        try {
+            return await (oauth ? completeWithOAuth(req.providerId, oauth, req, signal) : completeWithApiKey(req, signal));
+        } finally {
+            if (req.requestId && activeCompletions.get(req.requestId) === controller)
+                activeCompletions.delete(req.requestId);
+        }
     });
 }

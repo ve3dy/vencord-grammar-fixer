@@ -14,22 +14,29 @@ import { parsePastedCode, pkce, startCallbackServer } from "./util";
 const CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
 const AUTHORIZE_URL = "https://claude.ai/oauth/authorize";
 const TOKEN_URL = "https://api.anthropic.com/v1/oauth/token";
+const REFRESH_TOKEN_URL = "https://platform.claude.com/v1/oauth/token";
 const BOOTSTRAP_URL = "https://api.anthropic.com/api/claude_cli/bootstrap?entrypoint=cli&model=claude-opus-4-8";
 const MESSAGES_URL = "https://api.anthropic.com/v1/messages?beta=true";
 const SCOPES = "org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload";
+const REFRESH_SCOPES = "user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload user:plugins";
 const CALLBACK_PORT = 54545;
 const CALLBACK_PATH = "/callback";
 const EXPIRY_SKEW_MS = 5 * 60_000;
 
-const SDK_VERSION = "0.112.1";
+const SDK_VERSION = "0.128.0";
+const RUNTIME_VERSION = "v26.12.1";
+const AXIOS_USER_AGENT = "axios/1.15.2";
 const OAUTH_BETA = "oauth-2025-04-20";
 const UTILITY_BETAS = [
     OAUTH_BETA,
     "interleaved-thinking-2025-05-14",
-    "thinking-token-count-2026-05-13",
     "context-management-2025-06-27",
     "prompt-caching-scope-2026-01-05",
-    "structured-outputs-2025-12-15"
+    "tool-provenance-2026-10-26",
+    "thinking-token-count-2026-05-13",
+    "claude-code-side-query-2026-09-29",
+    "structured-outputs-2025-12-15",
+    "cache-diagnosis-2026-04-07"
 ];
 const EFFORT_BETA = "effort-2025-11-24";
 const IDENTITY = "You are Claude Code, Anthropic's official CLI for Claude.";
@@ -38,7 +45,7 @@ const CCH_PLACEHOLDER = "cch=00000";
 const MAX_TOKENS = 4096;
 
 // Raised at runtime when the API rejects the pinned version as too old
-let claudeCodeVersion = "2.1.280";
+let claudeCodeVersion = "2.1.336";
 const sessionId = randomUUID();
 const fallbackDeviceId = randomBytes(32).toString("hex");
 
@@ -149,16 +156,32 @@ async function login(ctx: LoginContext): Promise<OAuthCredentials> {
 async function refresh(creds: OAuthCredentials, signal: AbortSignal): Promise<OAuthCredentials> {
     if (!creds.refresh) throw new Error("Claude session expired, please sign in again");
 
-    const data = await requestJson<TokenResponse>(TOKEN_URL, {
+    const post = (includeScope: boolean) => requestJson<TokenResponse>(REFRESH_TOKEN_URL, {
         method: "POST",
         headers: {
-            "anthropic-beta": OAUTH_BETA,
-            "User-Agent": `anthropic-sdk-typescript/${SDK_VERSION} userOAuthProvider`,
+            Accept: "application/json, text/plain, */*",
+            "User-Agent": AXIOS_USER_AGENT,
             "Content-Type": "application/json"
         },
-        body: JSON.stringify({ grant_type: "refresh_token", client_id: CLIENT_ID, refresh_token: creds.refresh }),
+        body: JSON.stringify({
+            grant_type: "refresh_token",
+            client_id: CLIENT_ID,
+            refresh_token: creds.refresh,
+            ...(includeScope && { scope: REFRESH_SCOPES })
+        }),
         signal
     });
+
+    let data: TokenResponse;
+    try {
+        data = await post(true);
+    } catch (err) {
+        // Grants issued before newer scopes were added fall back to their original scope set
+        if (err instanceof HttpError && err.status === 400 && /scope/i.test(err.message))
+            data = await post(false);
+        else
+            throw err;
+    }
     return withIdentity(toCredentials(data, creds), signal);
 }
 
@@ -266,7 +289,7 @@ async function send(creds: OAuthCredentials, { model, system, text, signal }: Co
             "X-Stainless-Package-Version": SDK_VERSION,
             "X-Stainless-Retry-Count": "0",
             "X-Stainless-Runtime": "node",
-            "X-Stainless-Runtime-Version": "v26.3.0",
+            "X-Stainless-Runtime-Version": RUNTIME_VERSION,
             "X-Stainless-Timeout": "600",
             "anthropic-beta": betas.join(","),
             "anthropic-dangerous-direct-browser-access": "true",

@@ -14,8 +14,7 @@ import { decodeJwt } from "./util";
 // WorkOS public client of the Factory CLI; its access token authorizes Factory's LLM proxy
 const CLIENT_ID = "client_01HNM792M5G5G1A2THWPXKFMXB";
 const TOKEN_URL = "https://api.workos.com/user_management/authenticate";
-const CLIENT_VERSION = "0.237.0";
-const RUNTIME_VERSION = "v26.3.0";
+const CLIENT_VERSION = "1.7.1";
 // The proxy only serves requests whose system prompt starts with the Droid identity
 const DROID_IDENTITY = "You are Droid, an AI software engineering agent built by Factory.";
 
@@ -26,13 +25,12 @@ const MODELS: Record<string, { name: string; wire: "anthropic" | "completions"; 
     "claude-haiku-4-5-20251001": { name: "Claude Haiku 4.5", wire: "anthropic", upstream: "anthropic", body: {} },
     "claude-haiku-5-5": { name: "Claude Haiku 5.5", wire: "anthropic", upstream: "anthropic", body: { thinking: { type: "disabled" } } },
     "claude-sonnet-4-6": { name: "Claude Sonnet 4.6", wire: "anthropic", upstream: "anthropic", body: { thinking: { type: "disabled" } } },
+    "claude-sonnet-5": { name: "Claude Sonnet 5", wire: "anthropic", upstream: "anthropic", body: { thinking: { type: "disabled" } } },
+    "claude-sonnet-5-5": { name: "Claude Sonnet 5.5", wire: "anthropic", upstream: "anthropic", body: { thinking: { type: "between_tools" } } },
     "glm-5.3-flash": { name: "GLM-5.3-Flash", wire: "completions", upstream: "fireworks", body: { reasoning_effort: "none" } },
     "deepseek-v4.1-flash": { name: "DeepSeek V4.1 Flash", wire: "completions", upstream: "fireworks", body: { reasoning_effort: "none" } },
     "kimi-k3": { name: "Kimi K3", wire: "completions", upstream: "fireworks", body: { reasoning_effort: "none" } }
 };
-
-const stainlessOs = { darwin: "MacOS", win32: "Windows", linux: "Linux", freebsd: "FreeBSD" }[process.platform as string] ?? `Other::${process.platform}`;
-const stainlessArch = { x64: "x64", arm64: "arm64", ia32: "x86" }[process.arch as string] ?? `other::${process.arch}`;
 
 function credentialsFrom(token: Record<string, any>, previous?: OAuthCredentials): OAuthCredentials {
     if (typeof token.access_token !== "string") throw new Error("Factory didn't return an access token");
@@ -124,26 +122,19 @@ export const factoryDroid: OAuthProvider = {
             "User-Agent": `factory-cli/${CLIENT_VERSION}`,
             "X-Client-Version": CLIENT_VERSION,
             "X-Factory-Client": "cli",
+            "X-Factory-Request-Surface": "cli_tui",
             ...(creds.extra?.orgId ? { "X-Factory-Org-Id": creds.extra.orgId } : {}),
             "x-api-provider": route.upstream,
             "x-provider-routing-source": "registry_default",
             "x-session-id": requestId,
-            "x-assistant-message-id": requestId,
-            "X-Stainless-Lang": "js",
-            "X-Stainless-Package-Version": route.wire === "anthropic" ? "0.70.1" : "6.25.0",
-            "X-Stainless-Runtime": "node",
-            "X-Stainless-Runtime-Version": RUNTIME_VERSION,
-            "X-Stainless-Arch": stainlessArch,
-            "X-Stainless-OS": stainlessOs,
-            "X-Stainless-Retry-Count": "0"
+            "x-assistant-message-id": requestId
         };
         const base = apiBase(creds.extra?.region);
 
         if (route.wire === "anthropic") {
             return anthropicMessages({
                 url: `${base}/api/llm/a/v1/messages`,
-                // the CLI's Anthropic SDK pins a 600s timeout and needs an x-api-key; the bearer authenticates
-                headers: { ...headers, "X-Stainless-Timeout": "600", "x-api-key": "placeholder" },
+                headers,
                 model,
                 system,
                 text,

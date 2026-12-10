@@ -19,8 +19,8 @@ const BIZ_BASE = "https://api.z.ai";
 // Our own key so signing in never touches the keys of ZCode or omp
 const KEY_NAME = "grammar-fixer";
 const CHAT_URL = "https://api.z.ai/api/coding/paas/v4/chat/completions";
-// GLM-5.3 models always think and reject turning it off
-const ALWAYS_THINKING = /^glm-5\.3/;
+// GLM-5.3+ models always think and reject turning it off
+const ALWAYS_THINKING = /^glm-5\.[34]/;
 
 interface ZaiProject { projectId?: string; isDefault?: boolean; }
 interface ZaiOrganization { organizationId?: string; isDefault?: boolean; projects?: ZaiProject[]; }
@@ -85,12 +85,15 @@ export const zai: OAuthProvider = {
     models: [
         { id: "glm-4.5-air", name: "GLM-4.5-Air" },
         { id: "glm-4.7", name: "GLM-4.7" },
+        { id: "glm-4.7-flash", name: "GLM-4.7-Flash" },
         { id: "glm-5", name: "GLM-5" },
         { id: "glm-5-turbo", name: "GLM-5-Turbo" },
         { id: "glm-5.1", name: "GLM-5.1" },
         { id: "glm-5.2", name: "GLM-5.2" },
         { id: "glm-5.3", name: "GLM-5.3" },
-        { id: "glm-5.3-flash", name: "GLM-5.3-Flash" }
+        { id: "glm-5.3-flash", name: "GLM-5.3-Flash" },
+        { id: "glm-5.3-flashx", name: "GLM-5.3-FlashX" },
+        { id: "glm-5.4", name: "GLM-5.4" }
     ],
     defaultModel: "glm-4.5-air",
 

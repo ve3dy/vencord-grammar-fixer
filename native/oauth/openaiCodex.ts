@@ -14,8 +14,8 @@ const CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann";
 const AUTHORIZE_URL = "https://auth.openai.com/oauth/authorize";
 const TOKEN_URL = "https://auth.openai.com/oauth/token";
 const SCOPE = "openid profile email offline_access api.connectors.read api.connectors.invoke";
-// OpenAI only allowlists this exact redirect, so a busy port can't fall back to another one
-const CALLBACK_PORT = 1455;
+// OpenAI only allowlists ports 1455 and 1457 for this client
+const CALLBACK_PORTS = [1455, 1457];
 const CALLBACK_PATH = "/auth/callback";
 
 const DEVICE_USERCODE_URL = "https://auth.openai.com/api/accounts/deviceauth/usercode";
@@ -27,8 +27,8 @@ const DEVICE_MAX_POLLS = 120;
 const RESPONSES_URL = "https://chatgpt.com/backend-api/codex/responses";
 // Identify as omp, whose originator the client id is registered with. The backend gates models on `version`
 const ORIGINATOR = "omp";
-const CLIENT_VERSION = "0.159.0";
-const USER_AGENT = "omp/18.14.0";
+const CLIENT_VERSION = "0.172.0";
+const USER_AGENT = "omp/19.4.9";
 
 const AUTH_CLAIM = "https://api.openai.com/auth";
 const PROFILE_CLAIM = "https://api.openai.com/profile";
@@ -86,8 +86,21 @@ function exchangeCode(code: string, verifier: string, redirectUri: string, signa
     }).then(data => toCredentials(data));
 }
 
+async function startCodexCallbackServer(signal: AbortSignal) {
+    let lastError: unknown;
+    for (const port of CALLBACK_PORTS) {
+        try {
+            return await startCallbackServer({ port, path: CALLBACK_PATH, signal });
+        } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== "EADDRINUSE") throw err;
+            lastError = err;
+        }
+    }
+    throw lastError;
+}
+
 async function browserLogin(ctx: LoginContext) {
-    const server = await startCallbackServer({ port: CALLBACK_PORT, path: CALLBACK_PATH, signal: ctx.signal });
+    const server = await startCodexCallbackServer(ctx.signal);
     try {
         const { verifier, challenge } = pkce();
         const state = randomState();
@@ -116,7 +129,7 @@ async function browserLogin(ctx: LoginContext) {
     }
 }
 
-/** Used when port 1455 is taken, for example by a running Codex CLI login */
+/** Used when ports 1455 and 1457 are both taken, for example by running Codex CLI logins */
 async function deviceLogin(ctx: LoginContext) {
     const init = await requestJson<{ device_auth_id?: string; user_code?: string; interval?: string | number; }>(DEVICE_USERCODE_URL, {
         method: "POST",
@@ -189,6 +202,12 @@ export const openaiCodex: OAuthProvider = {
     name: "ChatGPT Plus/Pro (Codex)",
     models: [
         { id: "gpt-6-luna", name: "GPT-6 Luna" },
+        { id: "gpt-6-sol", name: "GPT-6 Sol" },
+        { id: "gpt-6-astra", name: "GPT-6 Astra" },
+        { id: "gpt-6.1-sol", name: "GPT-6.1 Sol" },
+        { id: "gpt-6.1-terra", name: "GPT-6.1 Terra" },
+        { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
+        { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
         { id: "gpt-5.6-luna", name: "GPT-5.6 Luna" },
         { id: "gpt-5.6-terra", name: "GPT-5.6 Terra" }
     ],
@@ -231,12 +250,10 @@ export const openaiCodex: OAuthProvider = {
                 ...(accountId && { "chatgpt-account-id": accountId }),
                 ...(residency && { "x-openai-internal-codex-residency": residency }),
                 "x-codex-routing-hint": `model=${model}`,
-                "OpenAI-Beta": "responses=experimental",
                 "originator": ORIGINATOR,
                 "version": CLIENT_VERSION,
                 "User-Agent": USER_AGENT,
-                "conversation_id": sessionId,
-                "session_id": sessionId,
+                "session-id": sessionId,
                 "x-client-request-id": sessionId,
                 "Accept": "text/event-stream",
                 "Content-Type": "application/json"

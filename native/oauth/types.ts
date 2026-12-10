@@ -46,4 +46,6 @@ export interface OAuthProvider {
     refresh?(creds: OAuthCredentials, signal: AbortSignal): Promise<OAuthCredentials>;
     /** Sends a single request and returns the model's text reply */
     complete(creds: OAuthCredentials, req: CompletionRequest): Promise<string>;
+    /** Cleans up any provider-owned runtime state or staged files when the user signs out */
+    onSignOut?(): void | Promise<void>;
 }

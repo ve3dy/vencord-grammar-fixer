@@ -13,14 +13,20 @@ import type { OAuthCredentials, OAuthProvider } from "./types";
 import { decodeJwt } from "./util";
 
 const CLIENT_ID = "17e5f671-d194-4dfb-9706-5516cb48c098";
-const AUTH_BASE = "https://auth.kimi.com";
-const TOKEN_URL = `${AUTH_BASE}/api/oauth/token`;
-const MESSAGES_URL = "https://api.kimi.com/coding/v1/messages";
 // omp identifies as the Kimi CLI with its own version
-const CLIENT_VERSION = "18.14.1";
+const CLIENT_VERSION = "19.4.9";
 const EXPIRY_SKEW_MS = 5 * 60_000;
 // K2.7 Code Highspeed has no effort ladder, every other model takes the lowest adaptive effort to turn thinking down
 const NO_EFFORT_MODEL = "kimi-for-coding-highspeed";
+
+const MODELS = [
+    { id: "kimi-for-coding", name: "K2.8 Preview" },
+    { id: "kimi-for-coding-highspeed", name: "K2.7 Code Highspeed" },
+    { id: "k3", name: "K3" },
+    { id: "k3-256k", name: "K3-256k" },
+    { id: "k3.1-pro", name: "K3.1 Pro" },
+    { id: "k3.1-pro-highspeed", name: "K3.1 Pro Highspeed" }
+];
 
 const sanitize = (value: string) => value.replace(/[^\x20-\x7E]/g, "").trim() || "unknown";
 
@@ -58,51 +64,61 @@ function toCredentials(data: Record<string, any>, deviceId: string, previous?: O
     };
 }
 
-export const kimiCode: OAuthProvider = {
+function createKimiProvider({ id, name, authBase, messagesUrl }: { id: string; name: string; authBase: string; messagesUrl: string; }): OAuthProvider {
+    const tokenUrl = `${authBase}/api/oauth/token`;
+    return {
+        id,
+        name,
+        models: MODELS,
+        defaultModel: "kimi-for-coding",
+
+        async login(ctx) {
+            const deviceId = randomUUID().replace(/-/g, "");
+            const data = await deviceCodeLogin(ctx, {
+                deviceUrl: `${authBase}/api/oauth/device_authorization`,
+                tokenUrl,
+                clientId: CLIENT_ID,
+                headers: kimiHeaders(deviceId)
+            });
+            return toCredentials(data, deviceId);
+        },
+
+        async refresh(creds, signal) {
+            if (!creds.refresh) throw new Error("Kimi session expired, sign in again");
+            const deviceId = creds.extra?.deviceId ?? randomUUID().replace(/-/g, "");
+            const data = await requestJson(tokenUrl, {
+                method: "POST",
+                headers: { ...kimiHeaders(deviceId), "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ grant_type: "refresh_token", client_id: CLIENT_ID, refresh_token: creds.refresh }).toString(),
+                signal
+            });
+            return toCredentials(data, deviceId, creds);
+        },
+
+        complete(creds, { model, system, text, signal }) {
+            return anthropicMessages({
+                url: messagesUrl,
+                headers: { ...kimiHeaders(creds.extra?.deviceId ?? "unknown"), Authorization: `Bearer ${creds.access}` },
+                model,
+                system,
+                text,
+                body: model === NO_EFFORT_MODEL ? { thinking: { type: "disabled" } } : { output_config: { effort: "low" } },
+                signal
+            });
+        }
+    };
+}
+
+export const kimiCode = createKimiProvider({
     id: "kimi-code",
     name: "Kimi Code",
-    models: [
-        { id: "kimi-for-coding", name: "K2.8 Preview" },
-        { id: "kimi-for-coding-highspeed", name: "K2.7 Code Highspeed" },
-        { id: "k3", name: "K3" },
-        { id: "k3-256k", name: "K3-256k" },
-        { id: "k3.1-pro", name: "K3.1 Pro" },
-        { id: "k3.1-pro-highspeed", name: "K3.1 Pro Highspeed" }
-    ],
-    defaultModel: "kimi-for-coding",
+    authBase: "https://auth.kimi.com",
+    messagesUrl: "https://api.kimi.com/coding/v1/messages"
+});
 
-    async login(ctx) {
-        const deviceId = randomUUID().replace(/-/g, "");
-        const data = await deviceCodeLogin(ctx, {
-            deviceUrl: `${AUTH_BASE}/api/oauth/device_authorization`,
-            tokenUrl: TOKEN_URL,
-            clientId: CLIENT_ID,
-            headers: kimiHeaders(deviceId)
-        });
-        return toCredentials(data, deviceId);
-    },
-
-    async refresh(creds, signal) {
-        if (!creds.refresh) throw new Error("Kimi session expired, sign in again");
-        const deviceId = creds.extra?.deviceId ?? randomUUID().replace(/-/g, "");
-        const data = await requestJson(TOKEN_URL, {
-            method: "POST",
-            headers: { ...kimiHeaders(deviceId), "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({ grant_type: "refresh_token", client_id: CLIENT_ID, refresh_token: creds.refresh }).toString(),
-            signal
-        });
-        return toCredentials(data, deviceId, creds);
-    },
-
-    complete(creds, { model, system, text, signal }) {
-        return anthropicMessages({
-            url: MESSAGES_URL,
-            headers: { ...kimiHeaders(creds.extra?.deviceId ?? "unknown"), Authorization: `Bearer ${creds.access}` },
-            model,
-            system,
-            text,
-            body: model === NO_EFFORT_MODEL ? { thinking: { type: "disabled" } } : { output_config: { effort: "low" } },
-            signal
-        });
-    }
-};
+export const kimiCodeGlobal = createKimiProvider({
+    id: "kimi-code-global",
+    name: "Kimi Code (Global)",
+    authBase: "https://auth.kimi.ai",
+    messagesUrl: "https://api.kimi.ai/coding/v1/messages"
+});

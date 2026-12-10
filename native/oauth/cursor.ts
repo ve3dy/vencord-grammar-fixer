@@ -304,9 +304,15 @@ export const cursor: OAuthProvider = {
     models: [
         { id: "composer-2.5-fast", name: "Composer 2.5 Fast" },
         { id: "default", name: "Auto" },
+        { id: "gemini-4-neon", name: "Gemini 4 Neon" },
+        { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
         { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
+        { id: "gpt-6-luna", name: "GPT-6 Luna" },
         { id: "gpt-5.4-mini", name: "GPT-5.4 Mini" },
+        { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },
+        { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
         { id: "claude-sonnet-5-low", name: "Claude Sonnet 5 (low)" },
+        { id: "grok-4.7-fast", name: "Grok 4.7 Fast" },
         { id: "grok-code-fast-1", name: "Grok Code Fast 1" }
     ],
     defaultModel: "composer-2.5-fast",

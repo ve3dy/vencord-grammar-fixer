@@ -9,7 +9,7 @@ import type { OAuthProvider } from "./types";
 import { sleep } from "./util";
 
 const ENDPOINT = "https://cloudcode-pa.googleapis.com";
-const CLI_VERSION = "0.46.0";
+const CLI_VERSION = "0.73.0";
 const POLL_INTERVAL_MS = 5000;
 const POLL_MAX_ATTEMPTS = 24;
 const TIER_FREE = "free-tier";

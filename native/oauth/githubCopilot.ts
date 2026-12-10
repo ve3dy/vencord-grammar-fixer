@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { randomUUID } from "crypto";
+
 import { anthropicMessages, HttpError, openAiChat, requestJson } from "../http";
 import type { CompletionRequest, LoginContext, OAuthCredentials, OAuthProvider } from "./types";
 import { sleep } from "./util";
@@ -186,7 +188,12 @@ function send(creds: OAuthCredentials, req: CompletionRequest, integrationId: st
         case "anthropic":
             return anthropicMessages({
                 url: `${base}/v1/messages`,
-                headers: { ...headers, Accept: "application/json", "Anthropic-Dangerous-Direct-Browser-Access": "true" },
+                headers: {
+                    ...headers,
+                    Accept: "application/json",
+                    "Anthropic-Dangerous-Direct-Browser-Access": "true",
+                    "x-client-session-id": randomUUID()
+                },
                 model, system, text, signal
             });
         case "responses":
@@ -208,16 +215,23 @@ export const githubCopilot: OAuthProvider = {
     models: [
         { id: "gpt-4.1", name: "GPT-4.1" },
         { id: "gpt-4o", name: "GPT-4o" },
-        { id: "gpt-5-mini", name: "GPT-5 Mini" },
         { id: "gpt-5.4-nano", name: "GPT-5.4 nano" },
-        { id: "gpt-5.4-mini", name: "GPT-5.4 mini" },
-        { id: "gpt-5.5", name: "GPT-5.5" },
+        { id: "gpt-5.6-luna", name: "GPT-5.6 Luna" },
+        { id: "gpt-6-luna", name: "GPT-6 Luna" },
+        { id: "gpt-6.1-sol", name: "GPT-6.1 Sol" },
+        { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
         { id: "claude-haiku-4.5", name: "Claude Haiku 4.5" },
         { id: "claude-haiku-5.5", name: "Claude Haiku 5.5" },
         { id: "claude-sonnet-4.6", name: "Claude Sonnet 4.6" },
         { id: "claude-sonnet-5.5", name: "Claude Sonnet 5.5" },
+        { id: "gemini-4-neon", name: "Gemini 4 Neon" },
+        { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
         { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
         { id: "grok-code-fast-1", name: "Grok Code Fast 1" },
+        { id: "grok-4.6", name: "Grok 4.6" },
+        { id: "grok-4.7", name: "Grok 4.7" },
+        { id: "kimi-k3", name: "Kimi K3" },
+        { id: "mai-code-2-flash", name: "MAI-Code-2-Flash" },
         { id: "raptor-mini", name: "Raptor mini" }
     ],
     // no reasoning and included in paid plans without premium requests

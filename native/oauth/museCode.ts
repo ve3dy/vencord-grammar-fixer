@@ -20,9 +20,11 @@ export const museCode: OAuthProvider = {
     models: [
         { id: "muse-spark-1.3", name: "Muse Spark 1.3" },
         { id: "muse-spark-1.3-contributor", name: "Muse Spark 1.3 (C)" },
+        { id: "muse-ember-1.0", name: "Muse Ember 1.0" },
         { id: "muse-wonder-1.0", name: "Muse Wonder" },
         { id: "muse-wonder-1.0-contributor", name: "Muse Wonder (C)" },
-        { id: "muse-wonder-full-1.0", name: "Muse Wonder Full" }
+        { id: "muse-wonder-full-1.0", name: "Muse Wonder Full" },
+        { id: "muse-wonder-full-1.0-contributor", name: "Muse Wonder Full (C)" }
     ],
     defaultModel: "muse-spark-1.3",
 
